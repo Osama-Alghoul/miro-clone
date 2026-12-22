@@ -34,9 +34,10 @@ npm run build      # type-check + production build to dist/
 npm run test:p2p   # headless P2P session test over real public relays (about 30–60 s, needs internet)
 npm run test:github # GitHub sync logic against an in-memory fake GitHub API (offline)
 npm run test:ai     # AI layout, provider requests (fake fetch) and task results (offline)
+npm run test:features # templates, slide order, dot voting, timer (offline)
 ```
 
-Before saying a change is done, run `npx tsc -b` and `npm run build`. Run `npm run test:p2p` after changing the session sync or roles protocol, `npm run test:github` after changing anything in `src/github/`, and `npm run test:ai` after changing anything in `src/ai/`.
+Before saying a change is done, run `npx tsc -b` and `npm run build`. Run `npm run test:p2p` after changing the session sync or roles protocol, `npm run test:github` after changing anything in `src/github/`, `npm run test:ai` after changing anything in `src/ai/`, and `npm run test:features` after changing templates, presentation order, voting or the timer.
 
 ## Architecture
 
@@ -60,6 +61,11 @@ src/
   ai/layout.ts         diagram schema + layout (mind map, flowchart, columns, grid)
   ai/tasks.ts          AI actions: prepare() → model → apply(); runTask(); host runner hook
   ai/AIUI.tsx          AI button, panel and settings dialog
+  templates/           template builders (templates.ts) and the gallery (TemplatesUI)
+  present/             presentation mode: slide order, viewport glide, controls, presenter banner
+  vote/VoteUI          dot voting dialog and the badge overlay (data lives in Board)
+  timer/               shared countdown (state in board meta) and its UI
+  ui/ShortcutsDialog   the "?" keyboard shortcuts list
   io/file.ts           .lawha.json save/open (File System Access API with fallback)
   io/export.ts         PNG/PDF (from the Konva stage), SVG (own serializer), JSON
   session/session.ts   live sessions: Trystero room, Yjs sync, presence, roles, media
@@ -69,6 +75,9 @@ src/
   app/                 App (hash routing), Home, navigation, keyboard shortcuts
 scripts/p2p-*.mjs      the headless session test (one Node process per peer)
 scripts/github-sync-test.ts   the GitHub sync test (bundled with rolldown, run in Node)
+scripts/features-test.ts   the Phase 5 test (same bundling as the AI test)
+scripts/make-icons.mjs     draws public/icon-*.png with no image libraries
+public/sw.js         service worker (network-first pages, cache-first hashed assets)
 scripts/ai-test.ts   the AI test (bundled with rolldown to a folder; the SDK has dynamic imports)
 ```
 
@@ -138,6 +147,15 @@ These are verified against **Trystero 0.27** (`trystero`, via `@trystero-p2p/cor
   - Server-side fallbacks (`fallbacks: 'default'` with beta `server-side-fallback-2026-07-01`) are sent only for the models in `FALLBACK_MODELS`.
   - This SDK sends the key as `Authorization: Bearer`, not `x-api-key`.
 - **Session sharing:** the `'ai'` action needs the `editor` or `admin` role. The host publishes `hostAI` in the shared `settings` state only while sharing is on and it has a working AI. Update `settings` with `setSettings` (it merges); never `settings.set({...})` with one field, which would drop the others.
+
+## Templates, voting, timer, presentation: things that are easy to get wrong
+
+- **Templates** are built per insert, so ids are always fresh. Build them with `buildTemplate(tpl, lang)`, never from a cached list. Arabic mirrors x positions and re-aims bound arrows, so write templates left to right and let `buildTemplate` flip them.
+- **Votes** live in their own `votes` Y.Map, keyed `${elementId}|${voterId}`, so concurrent votes from different people never overwrite each other. Don't move them into the element objects, which are replaced as a whole and would lose votes on concurrent writes. Voting state is `meta.voting`.
+- The undo manager only tracks `elements`, so votes, the timer and voting state aren't undoable. That's on purpose.
+- **Timer:** `meta.timer` stores `endsAt` (epoch ms) or `remaining` while paused. Never store a ticking value. Each peer counts down and rings on its own.
+- **Presentation:** presence has `presenting: boolean`. The presenter's keyboard handler runs in the capture phase and stops propagation, so the editor's arrow-key nudging doesn't fire. Leaving fullscreen ends the presentation.
+- **Service worker:** it registers only in production builds. If you change caching, bump `CACHE` in `public/sw.js`. Never cache cross-origin requests (relays, GitHub, AI APIs).
 
 ## Conventions
 

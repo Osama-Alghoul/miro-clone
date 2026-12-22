@@ -13,6 +13,7 @@
 - Our own canvas built on Konva (MIT license). tldraw's license adds a watermark and isn't free for production; Excalidraw is hard to bend into a Miro look.
 - MVP tools: pan and zoom on an infinite canvas, sticky notes, shapes, text, connectors and arrows, freehand pen, images, frames, select, multi-select, undo/redo.
 - Later: mind-map mode, templates (kanban, retro, SWOT, flowchart), comments, voting, timer, presentation mode with frames as slides.
+- Built in Phase 5: templates (11, in English and Arabic), presentation mode, dot voting, a shared timer, installable offline app (PWA), keyboard shortcuts dialog, and a GitHub Pages deploy workflow. Still open: comments, a right-click menu, a minimap.
 
 ## Saving (computer or GitHub)
 - Autosave to IndexedDB in the browser.
@@ -27,7 +28,7 @@
 - Built in Phase 4: generate (mind map, flowchart, brainstorm, kanban), group into themes, expand an idea, summarize the board or selection, image to board, and host-shared AI. "Explain this frame" is covered by summarizing a selection.
 
 ## Phases
-1. Canvas and tools, plus local save (done). 2. P2P sessions and cursors, plus voice/video (done). 3. GitHub storage (done). 4. AI (done). 5. Templates and polish.
+1. Canvas and tools, plus local save (done). 2. P2P sessions and cursors, plus voice/video (done). 3. GitHub storage (done). 4. AI (done). 5. Templates and polish (done).
 
 ## Questions for you
 1. App name? (Decided: Arabic/RTL and English are both supported, with a language switcher from the MVP on.)
