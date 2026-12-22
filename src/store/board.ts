@@ -7,6 +7,8 @@ import type { El } from '../types';
 export const LOCAL = Symbol('local');
 /** Transaction origin for updates received from peers (not tracked by undo, not re-broadcast). */
 export const REMOTE = Symbol('remote');
+/** Transaction origin for changes merged in from GitHub (not undoable, but shared with peers). */
+export const GITHUB = Symbol('github');
 
 export interface BoardMeta {
   id: string;

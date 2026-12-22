@@ -78,4 +78,8 @@ export interface BoardFile {
   version: 1;
   name: string;
   elements: El[];
+  /** board id, so the same board can be found again (GitHub files) */
+  id?: string;
+  /** base64 Yjs state; lets copies of a board edited on different devices merge */
+  ydoc?: string;
 }

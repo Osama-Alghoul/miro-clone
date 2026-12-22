@@ -18,7 +18,14 @@ export function parseBoardFile(text: string): BoardFile | null {
     const elements = (data.elements as El[]).filter(
       (e) => e && typeof e.id === 'string' && typeof e.type === 'string' && typeof e.x === 'number',
     );
-    return { app: 'lawha', version: 1, name: String(data.name || 'Untitled board'), elements };
+    return {
+      app: 'lawha',
+      version: 1,
+      name: String(data.name || 'Untitled board'),
+      elements,
+      ...(typeof data.id === 'string' ? { id: data.id } : {}),
+      ...(typeof data.ydoc === 'string' ? { ydoc: data.ydoc } : {}),
+    };
   } catch {
     return null;
   }
