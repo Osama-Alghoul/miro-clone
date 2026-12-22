@@ -4,6 +4,8 @@ import type { BoardFile } from '../types';
 
 /** Board contents waiting to be written once the board with this id opens. */
 export const pendingImports = new Map<string, BoardFile>();
+/** For boards opened from GitHub: the commit their pending contents came from. */
+export const pendingGitHubCommits = new Map<string, string | null>();
 
 export function boardHash(id: string) {
   return `#/b/${id}`;

@@ -10,7 +10,12 @@ import { StylePanel } from '../ui/StylePanel';
 import { ZoomControls } from '../ui/ZoomControls';
 import { Toast } from '../ui/Toast';
 import { Home } from './Home';
-import { parseRoute, pendingImports } from './navigation';
+import { parseRoute, pendingGitHubCommits, pendingImports } from './navigation';
+import * as Y from 'yjs';
+import { GITHUB } from '../store/board';
+import { base64ToBytes } from '../github/api';
+import { markDirty, markSynced } from '../github/sync';
+import { useAutoSync } from '../github/useAutoSync';
 import { useShortcuts } from './useShortcuts';
 import { fitViewport, unionBox, bounds } from '../canvas/geom';
 import { getMyName, joinSession, leaveSession, useSession } from '../session/session';
@@ -56,10 +61,21 @@ function BoardView({ id, session }: { id: string; session?: { roomId: string; ke
     let alive = true;
     b.ready.then(() => {
       if (!alive) return;
+      // every change GitHub doesn't have yet marks the board for the next sync
+      b.doc.on('update', (_u: Uint8Array, origin: unknown) => {
+        if (origin !== GITHUB) markDirty(id);
+      });
       const pending = pendingImports.get(id);
       if (pending) {
         pendingImports.delete(id);
-        b.replaceAll(pending.elements, pending.name);
+        if (pendingGitHubCommits.has(id) && pending.ydoc) {
+          // opened from GitHub: keep the board's Yjs history so later syncs merge cleanly
+          Y.applyUpdate(b.doc, base64ToBytes(pending.ydoc), GITHUB);
+          markSynced(b, pendingGitHubCommits.get(id) ?? null);
+        } else {
+          b.replaceAll(pending.elements, pending.name);
+        }
+        pendingGitHubCommits.delete(id);
         b.undo.clear();
       }
       // restore where the user was looking, or fit the content
@@ -99,6 +115,7 @@ function BoardView({ id, session }: { id: string; session?: { roomId: string; ke
   }, [board]);
 
   useShortcuts();
+  useAutoSync(board && board.id === id ? board : null);
 
   if (!board || board.id !== id) return <div className="loading" />;
   return (

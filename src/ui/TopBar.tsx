@@ -7,6 +7,7 @@ import { openImportedBoard } from '../app/navigation';
 import { Icon } from './icons';
 import { toast } from './Toast';
 import { SessionButton } from '../session/SessionUI';
+import { GitHubDialog, HistoryDialog, SyncButton } from '../github/GitHubUI';
 
 export function TopBar() {
   const t = useT();
@@ -16,6 +17,7 @@ export function TopBar() {
   const setLang = useLang((s) => s.setLang);
   const [name, setName] = useState(board.name);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dialog, setDialog] = useState<'github' | 'history' | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
   // keep the name in sync with edits from file loads (and, later, peers)
@@ -81,6 +83,13 @@ export function TopBar() {
               <button onClick={run(() => save(true))}>{t('saveAs')}</button>
               <button onClick={run(open)}>{t('open')} <kbd>Ctrl+O</kbd></button>
               <hr />
+              <button onClick={run(() => setDialog('history'))}>
+                <Icon name="history" size={16} /> {t('ghHistory')}
+              </button>
+              <button onClick={run(() => setDialog('github'))}>
+                <Icon name="github" size={16} /> {t('ghTitle')}
+              </button>
+              <hr />
               <button onClick={run(() => exportPNG(board))}>{t('exportPng')}</button>
               <button onClick={run(() => exportSVG(board))}>{t('exportSvg')}</button>
               <button onClick={run(() => exportPDF(board))}>{t('exportPdf')}</button>
@@ -92,7 +101,10 @@ export function TopBar() {
             </div>
           )}
         </div>
+        <SyncButton />
       </div>
+      {dialog === 'github' && <GitHubDialog onClose={() => setDialog(null)} />}
+      {dialog === 'history' && <HistoryDialog board={board} onClose={() => setDialog(null)} />}
       <div className="topbar-end">
       <SessionButton />
       <div className="panel row">

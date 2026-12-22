@@ -5,12 +5,16 @@ import { openBoardFile } from '../io/file';
 import { Icon } from '../ui/icons';
 import { toast } from '../ui/Toast';
 import { boardHash, createBoard, openImportedBoard } from './navigation';
+import { GitHubDialog, OpenFromGitHubDialog } from '../github/GitHubUI';
+import { forgetLink, useGitHubConfig } from '../github/sync';
 
 export function Home() {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const setLang = useLang((s) => s.setLang);
   const [boards, setBoards] = useState<BoardMeta[]>(listBoards);
+  const [dialog, setDialog] = useState<'github' | 'open' | null>(null);
+  const gh = useGitHubConfig((s) => s.config);
 
   useEffect(() => {
     document.title = 'Lawha';
@@ -43,7 +47,15 @@ export function Home() {
         <button className="btn" onClick={open}>
           <Icon name="file" size={18} /> {t('openFile')}
         </button>
+        <button className="btn" onClick={() => setDialog('open')}>
+          <Icon name="github" size={18} /> {t('ghOpenTitle')}
+        </button>
+        <button className="btn ghost" onClick={() => setDialog('github')} title={t('ghTitle')}>
+          <Icon name={gh ? 'cloudCheck' : 'cloudOff'} size={18} /> {gh ? `${gh.owner}/${gh.repo}` : t('ghConnectTitle')}
+        </button>
       </div>
+      {dialog === 'github' && <GitHubDialog onClose={() => setDialog(null)} />}
+      {dialog === 'open' && <OpenFromGitHubDialog onClose={() => setDialog(null)} />}
       <h2>{t('myBoards')}</h2>
       {boards.length === 0 ? (
         <p className="muted">{t('noBoards')}</p>
@@ -65,6 +77,7 @@ export function Home() {
                 onClick={() => {
                   if (confirm(t('deleteBoardConfirm'))) {
                     deleteBoardMeta(b.id);
+                    forgetLink(b.id);
                     setBoards(listBoards());
                   }
                 }}
