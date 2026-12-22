@@ -1133,3 +1133,45 @@ kbd {
   font-size: 12px;
   word-break: break-all;
 }
+
+/* ---------- templates ---------- */
+
+.modal.wide {
+  width: 760px;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.template-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+
+.template-card:hover,
+.template-card:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  outline: none;
+}
+
+.template-preview {
+  width: 100%;
+  height: 100px;
+  background: #f8fafc;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}

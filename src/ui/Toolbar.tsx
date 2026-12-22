@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useT, type TKey } from '../i18n';
+import { TemplatesDialog } from '../templates/TemplatesUI';
 import { useUI } from '../store/ui';
 import type { Tool } from '../types';
 import { pickImages } from '../canvas/actions';
@@ -17,6 +19,7 @@ export function Toolbar() {
   const setDefaults = useUI((s) => s.setDefaults);
   const readOnly = useUI((s) => s.readOnly);
   const tools = readOnly ? TOOLS.slice(0, 2) : TOOLS;
+  const [templates, setTemplates] = useState(false);
 
   return (
     <>
@@ -33,11 +36,17 @@ export function Toolbar() {
           </button>
         ))}
         {!readOnly && (
-          <button className="tool" title={t('image')} aria-label={t('image')} onClick={pickImages}>
-            <Icon name="image" />
-          </button>
+          <>
+            <button className="tool" title={t('image')} aria-label={t('image')} onClick={pickImages}>
+              <Icon name="image" />
+            </button>
+            <button className="tool" title={t('templates')} aria-label={t('templates')} onClick={() => setTemplates(true)}>
+              <Icon name="template" />
+            </button>
+          </>
         )}
       </div>
+      {templates && <TemplatesDialog mode="insert" onClose={() => setTemplates(false)} />}
 
       {/* quick options for the active drawing tool */}
       {(tool === 'sticky' || tool === 'pen') && (

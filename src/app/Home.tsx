@@ -7,13 +7,14 @@ import { toast } from '../ui/Toast';
 import { boardHash, createBoard, openImportedBoard } from './navigation';
 import { GitHubDialog, OpenFromGitHubDialog } from '../github/GitHubUI';
 import { forgetLink, useGitHubConfig } from '../github/sync';
+import { TemplatesDialog } from '../templates/TemplatesUI';
 
 export function Home() {
   const t = useT();
   const lang = useLang((s) => s.lang);
   const setLang = useLang((s) => s.setLang);
   const [boards, setBoards] = useState<BoardMeta[]>(listBoards);
-  const [dialog, setDialog] = useState<'github' | 'open' | null>(null);
+  const [dialog, setDialog] = useState<'github' | 'open' | 'templates' | null>(null);
   const gh = useGitHubConfig((s) => s.config);
 
   useEffect(() => {
@@ -44,6 +45,9 @@ export function Home() {
         <button className="btn primary" onClick={() => createBoard()}>
           <Icon name="plus" size={18} /> {t('newBoard')}
         </button>
+        <button className="btn" onClick={() => setDialog('templates')}>
+          <Icon name="template" size={18} /> {t('newFromTemplate')}
+        </button>
         <button className="btn" onClick={open}>
           <Icon name="file" size={18} /> {t('openFile')}
         </button>
@@ -56,6 +60,7 @@ export function Home() {
       </div>
       {dialog === 'github' && <GitHubDialog onClose={() => setDialog(null)} />}
       {dialog === 'open' && <OpenFromGitHubDialog onClose={() => setDialog(null)} />}
+      {dialog === 'templates' && <TemplatesDialog mode="new" onClose={() => setDialog(null)} />}
       <h2>{t('myBoards')}</h2>
       {boards.length === 0 ? (
         <p className="muted">{t('noBoards')}</p>

@@ -198,6 +198,10 @@ const en = {
   aiNotShared: "The host is not sharing AI right now.",
   aiBusy: "You already have AI requests running on the host. Wait for them to finish.",
   aiHostGone: "The host is not connected.",
+  templates: "Templates",
+  templatesInsertHelp: "Pick a template to add it to the middle of your view. Everything in it can be edited.",
+  templatesNewHelp: "Pick a template to start a new board with it.",
+  newFromTemplate: "New from template",
 };
 
 const ar: typeof en = {
@@ -392,6 +396,10 @@ const ar: typeof en = {
   aiNotShared: "المضيف لا يشارك الذكاء الاصطناعي حاليًا.",
   aiBusy: "لديك طلبات قيد التنفيذ لدى المضيف. انتظر حتى تنتهي.",
   aiHostGone: "المضيف غير متصل.",
+  templates: "القوالب",
+  templatesInsertHelp: "اختر قالبًا لإضافته في منتصف العرض. كل ما فيه قابل للتعديل.",
+  templatesNewHelp: "اختر قالبًا لبدء لوحة جديدة به.",
+  newFromTemplate: "لوحة جديدة من قالب",
 };
 
 export type TKey = keyof typeof en;
