@@ -44,7 +44,17 @@ Limits worth knowing:
 - Two tabs in the same browser count as the same person. Use a private window to test alone.
 - A removed person could come back with a new identity (for example a private window). If that matters, turn off "People who join can edit" so newcomers start as view-only.
 
-**Next:** GitHub storage, then AI (bring your own key), then templates and polish.
+**Phase 3 (done): GitHub storage**
+
+- **Connect GitHub** (cloud button in the top bar, or on the home screen) with a fine-grained token limited to one repository and "Contents: Read and write". Lawha can create a private repo for you.
+- The token is stored only in your browser. It never goes to session peers.
+- One repo holds all your boards: `boards/<id>.lawha.json`, plus `boards/index.json` so they can be listed by name.
+- Every sync is one commit. **Version history** (in the menu) lists them, and you can save a named version or restore an old one (Ctrl+Z undoes a restore).
+- Each file also stores the board's Yjs state. If the same board is edited on two devices, a sync merges both sets of changes instead of overwriting one, and deletions count too.
+- **Open from GitHub** on the home screen brings a board onto a new device.
+- **Sync automatically** (on by default): boards you've synced once sync again when opened, 30 seconds after you stop editing, and when you close the tab. The first sync of each board is always manual.
+
+**Next:** AI (bring your own key), then templates and polish.
 
 ## Shortcuts
 
@@ -61,6 +71,15 @@ Limits worth knowing:
 | Ctrl+S / Ctrl+Shift+S / Ctrl+O | Save, save as, open a file |
 | Shift while drawing | Keep shapes square, snap lines to 45° |
 
+## Tests
+
+- `npm run test:github` runs the GitHub sync logic against an in-memory fake of the GitHub API. It checks:
+  - setting up an empty repo;
+  - two devices editing (and deleting) the same board at once and ending up the same;
+  - a push race that gets retried;
+  - edits made during a push not being lost;
+  - version history and restore.
+
 ## Testing the session protocol
 
 `npm run test:p2p` starts a host and two guests as separate Node processes. They connect through the real public relays and check:
@@ -74,6 +93,7 @@ Limits worth knowing:
 - `src/store/board.ts`: a board is a Yjs document (`elements` map + `meta`), persisted to IndexedDB. Every change goes through it, which is what makes Phase 2 sync almost free.
 - `src/canvas/`: the Konva stage (`Board.tsx`), element rendering, the text editor overlay, geometry, and canvas actions.
 - `src/session/`: live sessions (`session.ts`: Trystero room, Yjs sync, presence, roles, media), with the share dialog, cursors and video UI next to it.
+- `src/github/`: GitHub storage (`api.ts`: REST client using the Git Data API; `sync.ts`: pull, merge, push, history; `useAutoSync.ts`; dialogs in `GitHubUI.tsx`).
 - `src/io/`: board files and export.
 - `src/ui/`: toolbar, top bar, style panel, zoom controls.
 - `src/i18n.ts`: English/Arabic strings and RTL detection.

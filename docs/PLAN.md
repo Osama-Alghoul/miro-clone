@@ -26,7 +26,7 @@
 - Ideas: text-to-diagram or mind map, cluster and tag sticky notes, summarize the board, brainstorm sticky notes, turn a photo of a whiteboard into a board, "explain this frame".
 
 ## Phases
-1. Canvas and tools, plus local save (done). 2. P2P sessions and cursors, plus voice/video (done). 3. GitHub storage. 4. AI. 5. Templates and polish.
+1. Canvas and tools, plus local save (done). 2. P2P sessions and cursors, plus voice/video (done). 3. GitHub storage (done). 4. AI. 5. Templates and polish.
 
 ## Questions for you
 1. App name? (Decided: Arabic/RTL and English are both supported, with a language switcher from the MVP on.)

@@ -18,7 +18,7 @@ The full plan and the user's decisions are in [PLAN.md](PLAN.md). Read it before
 - **Both languages, always.** Every user-facing string goes in `src/i18n.ts`, in both `en` and `ar`. Never hard-code UI text.
 - **RTL-safe layout.** Use logical CSS properties (`inset-inline-start`, `margin-inline-end`, `padding-inline-*`) rather than left/right. One exception: canvas or coordinate code that is physically positioned.
 - **Touch works too.** Phones and tablets are supported. Any new interaction needs a touch path (pointer events, no hover-only features).
-- **Don't start a new phase** until the user asks. Phase 3 (GitHub storage) is on hold.
+- **Don't start a new phase** until the user asks. Phases 1–3 are done; Phase 4 (AI) is next, and it waits for the user.
 - **The user's commit style:**
   - one commit per feature, with a short imperative subject (e.g. "Add frame templates");
   - **no `Co-Authored-By` or any AI attribution line**;
@@ -32,9 +32,10 @@ npm run dev        # http://localhost:5173
 npx tsc -b         # type-check (strict, noUnusedLocals/Parameters)
 npm run build      # type-check + production build to dist/
 npm run test:p2p   # headless P2P session test over real public relays (about 30–60 s, needs internet)
+npm run test:github # GitHub sync logic against an in-memory fake GitHub API (offline)
 ```
 
-Before saying a change is done, run `npx tsc -b` and `npm run build`. Run `npm run test:p2p` after changing the sync or roles protocol.
+Before saying a change is done, run `npx tsc -b` and `npm run build`. Run `npm run test:p2p` after changing the session sync or roles protocol, and `npm run test:github` after changing anything in `src/github/`.
 
 ## Architecture
 
@@ -49,6 +50,10 @@ src/
   canvas/TextEditor    textarea overlay for editing text
   canvas/actions.ts    canvas commands (delete, duplicate, clipboard, z-order, zoom, images)
   canvas/geom.ts       bounds, connector endpoints, hit boxes, screen↔world
+  github/api.ts        GitHub REST client (Git Data API commits, raw file reads)
+  github/sync.ts       GitHub storage: config, pull → merge → push, history, restore
+  github/useAutoSync   auto-sync for boards synced at least once
+  github/GitHubUI      connect dialog, sync button, version history, open from GitHub
   io/file.ts           .lawha.json save/open (File System Access API with fallback)
   io/export.ts         PNG/PDF (from the Konva stage), SVG (own serializer), JSON
   session/session.ts   live sessions: Trystero room, Yjs sync, presence, roles, media
@@ -57,6 +62,7 @@ src/
   ui/                  toolbar, top bar, style panel, zoom controls, toast, icons
   app/                 App (hash routing), Home, navigation, keyboard shortcuts
 scripts/p2p-*.mjs      the headless session test (one Node process per peer)
+scripts/github-sync-test.ts   the GitHub sync test (bundled with rolldown, run in Node)
 ```
 
 ### Data model
@@ -99,6 +105,18 @@ These are verified against **Trystero 0.27** (`trystero`, via `@trystero-p2p/cor
   - whoever has edit rights answers with the missing diff over `yup`;
   - local updates are batched for 30 ms with `Y.mergeUpdates` before they're sent.
 - **Presence** is `makeUserState('presence')`: name, cursor, selection, viewport and media flags. Cursors are throttled to 40 ms and the viewport to 120 ms.
+
+## GitHub storage: things that are easy to get wrong
+
+- **Repo layout:** `boards/<id>.lawha.json` holds `{ app, version, id, name, elements, ydoc }`. `ydoc` is the base64 Yjs state, which is what makes merging between devices work. `boards/index.json` holds `[{ id, name, updatedAt }]` and is updated in the same commit.
+- **How "something to push" is tracked:** with a per-board `dirty` flag in `localStorage` (`lawha.gh.<id>`).
+  - `App.tsx` sets it for every doc update whose origin isn't `GITHUB`.
+  - **Don't replace it with a state-vector comparison:** deletes don't change the Yjs state vector, so they would never be pushed.
+- **Merged content:** content merged from GitHub uses the `GITHUB` origin. It isn't undoable, doesn't mark the board dirty, and is still broadcast to session peers.
+- **Order inside a sync:** pull first (if the file's latest commit differs from `lastCommit`), then push if dirty. The flag is cleared *before* serializing, so edits made while a commit is in flight stay dirty.
+  - A `422` from the ref update means someone else pushed in between, and the sync retries once.
+- **Opening a board from GitHub:** apply its `ydoc` (never `replaceAll`) so it keeps the same Yjs history, then call `markSynced`.
+- **Never in a session:** view-only guests can't sync. The token stays in `localStorage` (`lawha.github`) and must never enter Yjs, presence or any peer message.
 
 ## Conventions
 
