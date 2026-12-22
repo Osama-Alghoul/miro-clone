@@ -20,6 +20,11 @@ function spawn(roomId, mode) {
     child,
     ready: next('ready'),
     send: (m) => child.send(m),
+    ai: (prompt) => {
+      const p = next('ai');
+      child.send({ type: 'ai', prompt });
+      return p;
+    },
     state: () => {
       const p = next('state');
       child.send({ type: 'state' });
@@ -67,6 +72,11 @@ await sleep(5000);
 check("view-only guest's edit is not in host's board", !(await host.state()).ids.includes('c'));
 check("view-only guest's edit is not in editor's board", !(await editor.state()).ids.includes('c'));
 check("view-only guest's send was refused", (await viewer.state()).sendErrors > 0);
+
+const answer = await editor.ai('mind map');
+check("editor's AI request is answered by the host", answer.ok && answer.value.echo === 'mind map');
+const refused = await viewer.ai('sneaky');
+check("view-only guest's AI request is refused", !refused.ok);
 
 host.send({ type: 'set', id: 'd', text: 'live' });
 await waitFor('a live host edit reaches both guests', async () =>

@@ -1,5 +1,6 @@
 // One peer of the session protocol test, run as a child process by p2p-test.mjs.
-// Mirrors src/session/session.ts: Yjs over 'ysv'/'yup' actions, edits need admin/editor.
+// Mirrors src/session/session.ts: Yjs over 'ysv'/'yup' actions, edits need admin/editor,
+// and shared AI as an 'ai' request action that only editors may send to the host.
 import * as Y from 'yjs';
 import { joinRoom, roles } from 'trystero';
 import { RTCPeerConnection } from 'werift';
@@ -18,6 +19,7 @@ const room = joinRoom(
 );
 const yup = room.makeAction('yup', { roles: EDIT });
 const ysv = room.makeAction('ysv');
+const ai = room.makeAction('ai', { kind: 'request', roles: EDIT });
 let myRoles = host ? ['admin'] : [];
 let sendErrors = 0;
 let banned = false;
@@ -37,6 +39,8 @@ ysv.onMessage((sv, { peerId }) => {
 room.onPeerJoin(({ peerId }) => ysv.send(Y.encodeStateVector(doc), { target: peerId }).catch(() => {}));
 
 if (host) {
+  // stands in for the host's model call; the reply carries only the model's JSON
+  ai.onRequest(async (args, { userId }) => ({ result: JSON.stringify({ echo: args.prompt, from: userId }) }));
   // grant 'editor' to the first guest only; the second stays view-only
   let n = 0;
   room.onUserJoin(({ userId }) => {
@@ -55,6 +59,17 @@ process.on('message', async (m) => {
   if (m.type === 'leave') {
     await room.leave();
     process.exit(0);
+  }
+  if (m.type === 'ai') {
+    const target = Object.values(room.getUsers()).find((u) => u.roles.includes('admin'))?.peerIds[0];
+    let reply;
+    try {
+      const res = await ai.request({ task: 'generate', prompt: m.prompt, kind: 'auto' }, { target, timeoutMs: 15000 });
+      reply = { ok: true, value: JSON.parse(res.result) };
+    } catch (e) {
+      reply = { ok: false, error: String(e?.message ?? e) };
+    }
+    process.send({ type: 'ai', ...reply });
   }
   if (m.type === 'state') process.send({ type: 'state', ids: [...els.keys()].sort(), canEdit: canEdit(), sendErrors, banned });
 });

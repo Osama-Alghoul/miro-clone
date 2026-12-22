@@ -8,6 +8,9 @@ import { screen } from '../canvas/actions';
 import { screenToWorld } from '../canvas/geom';
 import { t } from '../i18n';
 import { toast } from '../ui/Toast';
+import { prepare, setRemoteRunner, type TaskArgs } from '../ai/tasks';
+import { generateJSON } from '../ai/providers';
+import { hasOwnAI, useAISettings } from '../ai/settings';
 
 /*
  * Live sessions, with no server:
@@ -20,6 +23,10 @@ import { toast } from '../ui/Toast';
  *   and 'yup' (updates). Both updates and diffs need the 'editor' or 'admin' role, so
  *   peers drop edits from view-only guests.
  * - Presence (name, colour, cursor, selection, viewport) is per-user signed state.
+ * - Shared AI: when the host turns it on, editors send AI actions to the host with the
+ *   'ai' request action. The host's browser builds the prompt from its own copy of the
+ *   board, calls the model with the host's key, and returns only the model's JSON.
+ *   The key itself never leaves the host's browser.
  */
 
 const APP_ID = 'lawha.whiteboard/v1';
@@ -58,6 +65,8 @@ interface SessionState {
   myRoles: string[];
   peers: Record<string, Peer>;
   guestsCanEdit: boolean;
+  /** the host shares their AI with editors */
+  hostAI: boolean;
   streams: Record<string, MediaStream>;
   localStream: MediaStream | null;
   mic: boolean;
@@ -74,6 +83,7 @@ export const useSession = create<SessionState>(() => ({
   myRoles: [],
   peers: {},
   guestsCanEdit: true,
+  hostAI: false,
   streams: {},
   localStream: null,
   mic: false,
@@ -139,6 +149,7 @@ class Session {
   private yup;
   private ysv;
   private summon;
+  private ai;
   private unsubs: (() => void)[] = [];
   private pending: Uint8Array[] = [];
   private flushTimer: ReturnType<typeof setTimeout> | undefined;
@@ -169,10 +180,11 @@ class Session {
       mic: false,
       cam: false,
     });
-    this.settings = this.room.makeState('settings', { guestsCanEdit: true });
+    this.settings = this.room.makeState('settings', { guestsCanEdit: true, hostAI: false });
     this.yup = this.room.makeAction<Uint8Array>('yup', { roles: EDIT_ROLES });
     this.ysv = this.room.makeAction<Uint8Array>('ysv');
     this.summon = this.room.makeAction<[number, number, number]>('summon', { roles: 'admin' });
+    this.ai = this.room.makeAction<TaskArgs, { result: string }>('ai', { kind: 'request', roles: EDIT_ROLES });
 
     // --- document sync ---
     const onUpdate = (update: Uint8Array, origin: unknown) => {
@@ -235,7 +247,8 @@ class Session {
       }),
       this.settings.onChange(
         (v) => {
-          useSession.setState({ guestsCanEdit: !!v?.guestsCanEdit });
+          useSession.setState({ guestsCanEdit: !!v?.guestsCanEdit, hostAI: !!v?.hostAI });
+          this.updateRemoteRunner();
         },
         { replay: true },
       ),
@@ -297,15 +310,17 @@ class Session {
       this.presence.set((p) => ({ ...(p as Presence), color: colorFor(self.userId) })).catch(warn);
       this.applyMyRoles(this.room.getRoles());
       if (self.isAdmin && !host) this.enableHostDuties();
+      this.updateRemoteRunner();
       setUrlSession(board.id, self.roomId, key);
     });
   }
 
   private hostDuties = false;
-  /** The host hands out edit rights as people arrive (when guests may edit). */
+  /** The host hands out edit rights as people arrive (when guests may edit), and serves shared AI. */
   private enableHostDuties() {
     if (this.hostDuties) return;
     this.hostDuties = true;
+    this.serveAI();
     this.unsubs.push(
       this.room.onUserJoin(
         ({ userId }) => {
@@ -317,6 +332,54 @@ class Session {
         { replay: true },
       ),
     );
+  }
+
+  private aiBusy = new Map<string, number>();
+  /** Host side of shared AI. */
+  private serveAI() {
+    const publish = () => {
+      const on = useAISettings.getState().shareWithGuests && hasOwnAI();
+      if (!!this.settings.get()?.hostAI !== on) this.setSettings({ hostAI: on });
+    };
+    publish();
+    this.unsubs.push(
+      useAISettings.subscribe(publish),
+      this.ai.onRequest(async (args, { userId }) => {
+        if (!useAISettings.getState().shareWithGuests || !hasOwnAI()) throw new Error(t('aiNotShared'));
+        const running = this.aiBusy.get(userId) ?? 0;
+        if (running >= 2) throw new Error(t('aiBusy'));
+        this.aiBusy.set(userId, running + 1);
+        try {
+          // built from the host's copy of the board, so guests can't inject a different prompt shape
+          const result = await generateJSON(prepare(args, this.board));
+          return { result: JSON.stringify(result) };
+        } finally {
+          this.aiBusy.set(userId, (this.aiBusy.get(userId) ?? 1) - 1);
+        }
+      }),
+    );
+  }
+
+  /** Guest side: route AI actions to the host when the host shares AI. */
+  private updateRemoteRunner() {
+    if (this.left) return;
+    const s = useSession.getState();
+    if (s.isHost || !s.hostAI) {
+      setRemoteRunner(null);
+      return;
+    }
+    setRemoteRunner(async (args) => {
+      const host = Object.entries(this.room.getUsers()).find(([, u]) => u.roles.includes('admin'))?.[1];
+      const target = host?.peerIds[0];
+      if (!target) throw new Error(t('aiHostGone'));
+      const res = await this.ai.request(args, { target, timeoutMs: 5 * 60_000 });
+      return JSON.parse(res.result);
+    });
+  }
+
+  private setSettings(patch: { guestsCanEdit?: boolean; hostAI?: boolean }) {
+    const cur = this.settings.get() ?? { guestsCanEdit: true, hostAI: false };
+    this.settings.set({ ...cur, ...patch }).catch(warn);
   }
 
   canEdit() {
@@ -380,7 +443,7 @@ class Session {
 
   // host controls
   setGuestsCanEdit(v: boolean) {
-    this.settings.set({ guestsCanEdit: v }).catch(warn);
+    this.setSettings({ guestsCanEdit: v });
   }
 
   setPeerCanEdit(userId: string, v: boolean) {
@@ -425,6 +488,7 @@ class Session {
 
   async leave() {
     this.left = true;
+    setRemoteRunner(null);
     clearTimeout(this.flushTimer);
     this.flush();
     this.unsubs.forEach((u) => u());
@@ -465,6 +529,7 @@ async function begin(board: Board, roomId: string, key: string, host: boolean) {
     roomId,
     peers: {},
     myRoles: host ? ['admin'] : [],
+    hostAI: false,
     connectError: null,
     streams: {},
     localStream: null,
@@ -508,6 +573,7 @@ export function leaveSession() {
     key: null,
     peers: {},
     myRoles: [],
+    hostAI: false,
     streams: {},
     localStream: null,
     mic: false,
