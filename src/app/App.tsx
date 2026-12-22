@@ -22,6 +22,7 @@ import { getMyName, joinSession, leaveSession, useSession } from '../session/ses
 import { JoinPrompt, MediaBar, SessionBanners } from '../session/SessionUI';
 import { PresentControls, PresenterBanner } from '../present/PresentUI';
 import { VotingOverlay } from '../vote/VoteUI';
+import { ShortcutsDialog } from '../ui/ShortcutsDialog';
 import { stopPresenting, usePresent } from '../present/present';
 
 export function App() {
@@ -141,6 +142,7 @@ function BoardView({ id, session }: { id: string; session?: { roomId: string; ke
       <MediaBar />
       <PresentControls />
       <PresenterBanner />
+      <ShortcutsDialog />
       {askName && session && sessionStatus === 'idle' && (
         <JoinPrompt
           onJoin={() => {

@@ -20,6 +20,7 @@ import { openBoardFile, saveBoardToFile } from '../io/file';
 import { openImportedBoard } from './navigation';
 import { t } from '../i18n';
 import { toast } from '../ui/Toast';
+import { openShortcutsHelp } from '../ui/ShortcutsDialog';
 
 const TOOL_KEYS: Record<string, Tool> = {
   v: 'select',
@@ -130,6 +131,7 @@ export function useShortcuts() {
           zOrder(false);
           return;
       }
+      if (e.key === '?') return openShortcutsHelp();
       if (e.altKey) return;
       if (k === 'i') return pickImages();
       const tool = TOOL_KEYS[k];

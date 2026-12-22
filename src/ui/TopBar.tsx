@@ -12,6 +12,7 @@ import { AIButton } from '../ai/AIUI';
 import { PresentButton } from '../present/PresentUI';
 import { VoteButton } from '../vote/VoteUI';
 import { TimerButton } from '../timer/TimerUI';
+import { openShortcutsHelp } from './ShortcutsDialog';
 
 export function TopBar() {
   const t = useT();
@@ -99,6 +100,9 @@ export function TopBar() {
               <button onClick={run(() => exportPDF(board))}>{t('exportPdf')}</button>
               <button onClick={run(() => exportJSON(board))}>{t('exportJson')}</button>
               <hr />
+              <button onClick={run(openShortcutsHelp)}>
+                {t('shortcuts')} <kbd>?</kbd>
+              </button>
               <button onClick={run(() => setLang(lang === 'ar' ? 'en' : 'ar'))}>
                 <Icon name="globe" size={16} /> {t('language')}
               </button>
