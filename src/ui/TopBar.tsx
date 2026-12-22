@@ -8,6 +8,7 @@ import { Icon } from './icons';
 import { toast } from './Toast';
 import { SessionButton } from '../session/SessionUI';
 import { GitHubDialog, HistoryDialog, SyncButton } from '../github/GitHubUI';
+import { AIButton } from '../ai/AIUI';
 
 export function TopBar() {
   const t = useT();
@@ -102,6 +103,7 @@ export function TopBar() {
           )}
         </div>
         <SyncButton />
+        <AIButton />
       </div>
       {dialog === 'github' && <GitHubDialog onClose={() => setDialog(null)} />}
       {dialog === 'history' && <HistoryDialog board={board} onClose={() => setDialog(null)} />}

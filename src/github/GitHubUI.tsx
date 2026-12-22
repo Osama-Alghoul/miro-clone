@@ -4,6 +4,7 @@ import { useUI } from '../store/ui';
 import { listBoards, upsertBoardMeta, type Board } from '../store/board';
 import { Icon } from '../ui/icons';
 import { toast } from '../ui/Toast';
+import { Modal } from '../ui/Modal';
 import { boardHash, pendingGitHubCommits, pendingImports } from '../app/navigation';
 import type { CommitInfo } from './api';
 import {
@@ -23,28 +24,6 @@ import {
 } from './sync';
 
 const TOKEN_URL = 'https://github.com/settings/personal-access-tokens/new';
-
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  const t = useT();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return (
-    <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal panel" role="dialog" aria-modal onKeyDown={(e) => e.stopPropagation()}>
-        <div className="modal-head">
-          <h2>{title}</h2>
-          <button className="tool small" onClick={onClose} aria-label={t('close')}>
-            <Icon name="x" size={18} />
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 // ---------- connect / settings ----------
 
