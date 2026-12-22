@@ -33,9 +33,10 @@ npx tsc -b         # type-check (strict, noUnusedLocals/Parameters)
 npm run build      # type-check + production build to dist/
 npm run test:p2p   # headless P2P session test over real public relays (about 30–60 s, needs internet)
 npm run test:github # GitHub sync logic against an in-memory fake GitHub API (offline)
+npm run test:ai     # AI layout, provider requests (fake fetch) and task results (offline)
 ```
 
-Before saying a change is done, run `npx tsc -b` and `npm run build`. Run `npm run test:p2p` after changing the session sync or roles protocol, and `npm run test:github` after changing anything in `src/github/`.
+Before saying a change is done, run `npx tsc -b` and `npm run build`. Run `npm run test:p2p` after changing the session sync or roles protocol, `npm run test:github` after changing anything in `src/github/`, and `npm run test:ai` after changing anything in `src/ai/`.
 
 ## Architecture
 
@@ -54,6 +55,11 @@ src/
   github/sync.ts       GitHub storage: config, pull → merge → push, history, restore
   github/useAutoSync   auto-sync for boards synced at least once
   github/GitHubUI      connect dialog, sync button, version history, open from GitHub
+  ai/settings.ts       provider, keys, models, share-with-guests (localStorage lawha.ai)
+  ai/providers.ts      generateJSON(): Anthropic SDK + OpenAI/OpenRouter/Gemini/Ollama REST
+  ai/layout.ts         diagram schema + layout (mind map, flowchart, columns, grid)
+  ai/tasks.ts          AI actions: prepare() → model → apply(); runTask(); host runner hook
+  ai/AIUI.tsx          AI button, panel and settings dialog
   io/file.ts           .lawha.json save/open (File System Access API with fallback)
   io/export.ts         PNG/PDF (from the Konva stage), SVG (own serializer), JSON
   session/session.ts   live sessions: Trystero room, Yjs sync, presence, roles, media
@@ -63,6 +69,7 @@ src/
   app/                 App (hash routing), Home, navigation, keyboard shortcuts
 scripts/p2p-*.mjs      the headless session test (one Node process per peer)
 scripts/github-sync-test.ts   the GitHub sync test (bundled with rolldown, run in Node)
+scripts/ai-test.ts   the AI test (bundled with rolldown to a folder; the SDK has dynamic imports)
 ```
 
 ### Data model
@@ -118,6 +125,20 @@ These are verified against **Trystero 0.27** (`trystero`, via `@trystero-p2p/cor
 - **Opening a board from GitHub:** apply its `ydoc` (never `replaceAll`) so it keeps the same Yjs history, then call `markSynced`.
 - **Never in a session:** view-only guests can't sync. The token stays in `localStorage` (`lawha.github`) and must never enter Yjs, presence or any peer message.
 
+## AI: things that are easy to get wrong
+
+- **Keys never leave this browser** except to the chosen provider. They live in `localStorage` (`lawha.ai`) and must never enter Yjs, presence, GitHub files or any peer message.
+- **Every action is split in two.** `prepare(args, board)` builds the request from the board, and `apply(args, json, board)` turns the answer into edits. That split is what makes host-shared AI work:
+  - the guest sends only `TaskArgs` (ids and the prompt) over the `'ai'` request action;
+  - the host runs `prepare` on its own copy of the board and calls the model;
+  - only the model's JSON goes back, and the guest runs `apply`.
+- **The model never positions anything.** It returns nodes, edges and groups (`DIAGRAM_SCHEMA`), and `layout.ts` places them. Validate model output with `asDiagram` or the guards in `apply` before using it, because non-Claude providers may ignore the schema.
+- **Anthropic:** use the official SDK (`@anthropic-ai/sdk`) with `dangerouslyAllowBrowser: true`, `client.beta.messages.stream(...).finalMessage()`, and `output_config.format` for JSON.
+  - The default model is `claude-opus-5-5`. Don't send `thinking: disabled`, `budget_tokens` or forced `tool_choice` to current models: they return a 400.
+  - Server-side fallbacks (`fallbacks: 'default'` with beta `server-side-fallback-2026-07-01`) are sent only for the models in `FALLBACK_MODELS`.
+  - This SDK sends the key as `Authorization: Bearer`, not `x-api-key`.
+- **Session sharing:** the `'ai'` action needs the `editor` or `admin` role. The host publishes `hostAI` in the shared `settings` state only while sharing is on and it has a working AI. Update `settings` with `setSettings` (it merges); never `settings.set({...})` with one field, which would drop the others.
+
 ## Conventions
 
 - TypeScript strict mode, React 19 function components, zustand for state, react-konva for the canvas.
@@ -125,7 +146,7 @@ These are verified against **Trystero 0.27** (`trystero`, via `@trystero-p2p/cor
 - Add icons to `ui/icons.tsx`. They're inline SVG paths on a 24×24 grid with a 1.8 stroke.
 - Images are downscaled to at most 1600 px and stored as data URLs inside the element, so they sync with everything else.
 - Write comments only where the reason isn't obvious from the code: a library quirk, a protocol rule, or a UX decision.
-- Use the AI provider SDKs (Phase 4) from the browser. Keep API keys in `localStorage` only, and never put them in Yjs, presence or any peer message.
+- AI calls run in the browser. Keep API keys in `localStorage` only (see the AI section above).
 
 ## Testing in a browser
 

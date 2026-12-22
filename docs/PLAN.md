@@ -24,9 +24,10 @@
 - Settings panel for a key from Anthropic, OpenAI, Gemini or OpenRouter, called straight from the browser. The key stays in localStorage and is never sent to peers.
 - Free option: connect to a local Ollama model, so AI can be fully free too.
 - Ideas: text-to-diagram or mind map, cluster and tag sticky notes, summarize the board, brainstorm sticky notes, turn a photo of a whiteboard into a board, "explain this frame".
+- Built in Phase 4: generate (mind map, flowchart, brainstorm, kanban), group into themes, expand an idea, summarize the board or selection, image to board, and host-shared AI. "Explain this frame" is covered by summarizing a selection.
 
 ## Phases
-1. Canvas and tools, plus local save (done). 2. P2P sessions and cursors, plus voice/video (done). 3. GitHub storage (done). 4. AI. 5. Templates and polish.
+1. Canvas and tools, plus local save (done). 2. P2P sessions and cursors, plus voice/video (done). 3. GitHub storage (done). 4. AI (done). 5. Templates and polish.
 
 ## Questions for you
 1. App name? (Decided: Arabic/RTL and English are both supported, with a language switcher from the MVP on.)
