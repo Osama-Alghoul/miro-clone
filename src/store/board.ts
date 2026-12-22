@@ -10,6 +10,12 @@ export const REMOTE = Symbol('remote');
 /** Transaction origin for changes merged in from GitHub (not undoable, but shared with peers). */
 export const GITHUB = Symbol('github');
 
+/** Dot voting state, kept in the board's meta map so it syncs to everyone. */
+export interface VotingState {
+  active: boolean;
+  perPerson: number;
+}
+
 export interface BoardMeta {
   id: string;
   name: string;
@@ -53,6 +59,8 @@ export class Board {
   readonly doc = new Y.Doc();
   readonly elements: Y.Map<El>;
   readonly meta: Y.Map<unknown>;
+  /** dot votes: `${elementId}|${voterId}` → count; one key per voter so concurrent votes never collide */
+  readonly votes: Y.Map<number>;
   readonly undo: Y.UndoManager;
   readonly persistence: IndexeddbPersistence;
   readonly ready: Promise<void>;
@@ -63,6 +71,7 @@ export class Board {
     this.id = id;
     this.elements = this.doc.getMap<El>('elements');
     this.meta = this.doc.getMap('meta');
+    this.votes = this.doc.getMap<number>('votes');
     this.undo = new Y.UndoManager(this.elements, {
       trackedOrigins: new Set([LOCAL]),
       captureTimeout: 400,
@@ -160,6 +169,75 @@ export class Board {
       els.forEach((e) => this.elements.set(e.id, e));
       if (name) this.meta.set('name', name);
     }, LOCAL);
+  }
+
+  // ---------- dot voting (not undoable: the undo manager only tracks elements) ----------
+
+  get voting(): VotingState | null {
+    return (this.meta.get('voting') as VotingState | undefined) ?? null;
+  }
+
+  startVoting(perPerson: number) {
+    if (this.readOnly) return;
+    this.doc.transact(() => {
+      this.votes.clear();
+      this.meta.set('voting', { active: true, perPerson });
+    }, LOCAL);
+  }
+
+  endVoting() {
+    const v = this.voting;
+    if (this.readOnly || !v) return;
+    this.doc.transact(() => this.meta.set('voting', { ...v, active: false }), LOCAL);
+  }
+
+  clearVotes() {
+    if (this.readOnly) return;
+    this.doc.transact(() => {
+      this.votes.clear();
+      this.meta.delete('voting');
+    }, LOCAL);
+  }
+
+  /** Total votes per element, ignoring elements that no longer exist. */
+  voteTotals(): Map<string, number> {
+    const totals = new Map<string, number>();
+    this.votes.forEach((n, key) => {
+      const id = key.slice(0, key.indexOf('|'));
+      if (this.elements.has(id)) totals.set(id, (totals.get(id) ?? 0) + n);
+    });
+    return totals;
+  }
+
+  myVotes(voter: string): Map<string, number> {
+    const mine = new Map<string, number>();
+    const suffix = `|${voter}`;
+    this.votes.forEach((n, key) => {
+      if (key.endsWith(suffix)) {
+        const id = key.slice(0, -suffix.length);
+        if (this.elements.has(id)) mine.set(id, n);
+      }
+    });
+    return mine;
+  }
+
+  /** Adds (+1) or takes back (-1) one of this voter's votes; false when not allowed. */
+  vote(elementId: string, voter: string, delta: 1 | -1): boolean {
+    const v = this.voting;
+    if (this.readOnly || !v?.active || !this.elements.has(elementId)) return false;
+    const key = `${elementId}|${voter}`;
+    const cur = this.votes.get(key) ?? 0;
+    if (delta < 0 && cur === 0) return false;
+    if (delta > 0) {
+      let used = 0;
+      this.myVotes(voter).forEach((n) => (used += n));
+      if (used >= v.perPerson) return false;
+    }
+    this.doc.transact(() => {
+      if (cur + delta === 0) this.votes.delete(key);
+      else this.votes.set(key, cur + delta);
+    }, LOCAL);
+    return true;
   }
 
   undoStep() {

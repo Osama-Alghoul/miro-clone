@@ -210,6 +210,19 @@ const en = {
   untitledFrame: "Frame",
   isPresenting: "is presenting",
   followPresenter: "Follow",
+  voting: "Dot voting",
+  vote: "Votes",
+  voteIntro: "Everyone gets a few votes to put on the notes and shapes they like best. Votes are counted live for everyone in the session.",
+  votesPerPerson: "Votes per person",
+  startVoting: "Start voting",
+  endVoting: "End voting",
+  clearVotes: "Clear votes",
+  votingEnded: "Voting ended. The counts stay on the board until you clear them.",
+  votesLeft: "Your votes left",
+  yourVotes: "yours",
+  voteHowTo: "Click a badge to vote. Right-click or Shift+click to take a vote back.",
+  noVotesLeft: "You have no votes left. Take one back to move it.",
+  voteResults: "Results",
 };
 
 const ar: typeof en = {
@@ -416,6 +429,19 @@ const ar: typeof en = {
   untitledFrame: "إطار",
   isPresenting: "يقدّم عرضًا",
   followPresenter: "متابعة",
+  voting: "التصويت بالنقاط",
+  vote: "الأصوات",
+  voteIntro: "يحصل كل شخص على عدد من الأصوات يضعها على الملاحظات والأشكال التي يفضّلها. تُحتسب الأصوات مباشرةً لكل من في الجلسة.",
+  votesPerPerson: "عدد الأصوات لكل شخص",
+  startVoting: "بدء التصويت",
+  endVoting: "إنهاء التصويت",
+  clearVotes: "مسح الأصوات",
+  votingEnded: "انتهى التصويت. تبقى النتائج على اللوحة حتى تمسحها.",
+  votesLeft: "أصواتك المتبقية",
+  yourVotes: "أصواتك",
+  voteHowTo: "انقر على الشارة للتصويت. انقر بالزر الأيمن أو Shift+نقر لسحب صوت.",
+  noVotesLeft: "لم يتبقَّ لديك أصوات. اسحب صوتًا لتنقله.",
+  voteResults: "النتائج",
 };
 
 export type TKey = keyof typeof en;

@@ -21,6 +21,7 @@ import { fitViewport, unionBox, bounds } from '../canvas/geom';
 import { getMyName, joinSession, leaveSession, useSession } from '../session/session';
 import { JoinPrompt, MediaBar, SessionBanners } from '../session/SessionUI';
 import { PresentControls, PresenterBanner } from '../present/PresentUI';
+import { VotingOverlay } from '../vote/VoteUI';
 import { stopPresenting, usePresent } from '../present/present';
 
 export function App() {
@@ -130,6 +131,7 @@ function BoardView({ id, session }: { id: string; session?: { roomId: string; ke
   return (
     <div className={`app${presenting ? ' presenting' : ''}`}>
       <Board />
+      <VotingOverlay />
       <TopBar />
       <Toolbar />
       <StylePanel />
