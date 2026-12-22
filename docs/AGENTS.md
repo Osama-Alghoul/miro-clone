@@ -1,0 +1,115 @@
+# AGENTS.md
+
+Guidance for AI coding agents (and people) working on this repository.
+
+## What this is
+
+Lawha (لوحة, a working name) is a free, **front-end-only** collaborative whiteboard, similar to Miro.
+- Boards live on the user's device (IndexedDB plus local files), and in Phase 3 also in the user's own GitHub repo.
+- Live sessions are peer-to-peer over WebRTC.
+- The only paid part is AI, using the user's own API key.
+
+The full plan and the user's decisions are in [PLAN.md](PLAN.md). Read it before starting a new phase.
+
+## Hard rules
+
+- **No backend and no paid services.** Never add a server, database, hosted API or paid dependency. Everything must work as static files (GitHub Pages).
+  - Free public infrastructure that needs no account is fine: Nostr relays for peer discovery, public STUN servers.
+- **Both languages, always.** Every user-facing string goes in `src/i18n.ts`, in both `en` and `ar`. Never hard-code UI text.
+- **RTL-safe layout.** Use logical CSS properties (`inset-inline-start`, `margin-inline-end`, `padding-inline-*`) rather than left/right. One exception: canvas or coordinate code that is physically positioned.
+- **Touch works too.** Phones and tablets are supported. Any new interaction needs a touch path (pointer events, no hover-only features).
+- **Don't start a new phase** until the user asks. Phase 3 (GitHub storage) is on hold.
+- **The user's commit style:**
+  - one commit per feature, with a short imperative subject (e.g. "Add frame templates");
+  - **no `Co-Authored-By` or any AI attribution line**;
+  - commit only when asked; the default branch is `master`.
+
+## Commands
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npx tsc -b         # type-check (strict, noUnusedLocals/Parameters)
+npm run build      # type-check + production build to dist/
+npm run test:p2p   # headless P2P session test over real public relays (about 30–60 s, needs internet)
+```
+
+Before saying a change is done, run `npx tsc -b` and `npm run build`. Run `npm run test:p2p` after changing the sync or roles protocol.
+
+## Architecture
+
+```
+src/
+  types.ts             El (one element), Tool, Viewport, BoardFile
+  i18n.ts              en/ar strings, useT()/t(), isRTL(), sets <html dir>
+  store/board.ts       Board: Y.Doc + IndexedDB persistence, undo, mutations, board list
+  store/ui.ts          zustand UI store: tool, selection, viewport, readOnly, following…
+  canvas/Board.tsx     Konva stage: pointer/pinch/wheel handling, tools, drag, transformer
+  canvas/ElementShape  renders one element by type
+  canvas/TextEditor    textarea overlay for editing text
+  canvas/actions.ts    canvas commands (delete, duplicate, clipboard, z-order, zoom, images)
+  canvas/geom.ts       bounds, connector endpoints, hit boxes, screen↔world
+  io/file.ts           .lawha.json save/open (File System Access API with fallback)
+  io/export.ts         PNG/PDF (from the Konva stage), SVG (own serializer), JSON
+  session/session.ts   live sessions: Trystero room, Yjs sync, presence, roles, media
+  session/SessionUI    share dialog, people list, join prompt, banners, video tiles
+  session/RemoteCursors
+  ui/                  toolbar, top bar, style panel, zoom controls, toast, icons
+  app/                 App (hash routing), Home, navigation, keyboard shortcuts
+scripts/p2p-*.mjs      the headless session test (one Node process per peer)
+```
+
+### Data model
+
+- A board is one `Y.Doc` with:
+  - a `Y.Map<El>` called `elements`, keyed by id. Each element is a **plain JSON object** that is replaced as a whole on update.
+  - a `meta` map (holding the board name).
+- Elements are sorted by `z`. Frames always render underneath everything else.
+- Connectors (`arrow`, `line`) store `x, y` as the start point and `points: [0, 0, dx, dy]`. An optional `startId`/`endId` binds an end to an element; use `connectorPoints()` to get the real ends.
+- Pen strokes store their points relative to `x, y`.
+
+### Rules for changing board data
+
+- **Every mutation goes through `Board`**: `add`, `update`, `updateMany`, `remove`, `replaceAll`, the `name` setter, `undoStep`/`redoStep`.
+  - Don't write to `board.elements` directly.
+  - These methods use the `LOCAL` transaction origin, which undo tracks, and they become no-ops when `board.readOnly` is set (a view-only guest).
+- Updates from peers are applied with the `REMOTE` origin. They are not undoable and not re-broadcast.
+- Group related changes into one `updateMany` call so they become one undo step and one sync message.
+- Dragging writes positions live, throttled with `requestAnimationFrame`, so peers see the movement. Call `board.undo.stopCapturing()` when a gesture starts.
+
+### UI state
+
+- Read state inside components with `useUI((s) => s.x)`, and in event handlers or non-React code with `useUI.getState()`.
+- `setViewport(v)` stops follow mode. Only follow mode itself should pass `{ follow: true }`.
+- `setTool` ignores drawing tools while `readOnly` is set.
+
+## Live sessions: things that are easy to get wrong
+
+These are verified against **Trystero 0.27** (`trystero`, via `@trystero-p2p/core`). Its API differs from older Trystero versions and from most online examples, so read `node_modules/@trystero-p2p/core/dist/types.d.mts` before you change anything.
+
+- **How roles work:** the host joins with `roles({ selfAsAdmin: true })`. The resulting room id (`base~adminKey`) is what goes in invite links, and guests join it with `roles()`.
+  - Only the root admin can `grantRole`, `revokeRole` and `ban`.
+  - The `yup` action needs `['admin', 'editor']`, so receivers drop edits from everyone else.
+- **What `onRoleChange`'s `ctx.local` means:** "this change was made by this peer". It does **not** mean "this change is about me". To detect changes to your own roles, compare `ctx.userId` with your own `selfId`, and read `room.getRoles()` again after `getSelf()` resolves.
+- **The `banned` error carries a `peerId`:** that's the banning host's peer. Only your *own* ban is ever reported as an error, so don't filter it out by `peerId`.
+- **One process can't join the same room twice:** this applies until the previous `room.leave()` has resolved. `begin()` in `session.ts` waits for the pending leave. Keep it that way.
+- **Two tabs share one identity:** tabs in one browser profile share a `userId` (identity persistence is `local`). Use a private window to test with a second person.
+- **The sync protocol:**
+  - on peer join, each side sends `ysv` (its state vector) to the new peer;
+  - whoever has edit rights answers with the missing diff over `yup`;
+  - local updates are batched for 30 ms with `Y.mergeUpdates` before they're sent.
+- **Presence** is `makeUserState('presence')`: name, cursor, selection, viewport and media flags. Cursors are throttled to 40 ms and the viewport to 120 ms.
+
+## Conventions
+
+- TypeScript strict mode, React 19 function components, zustand for state, react-konva for the canvas.
+- Keep components in their area (`canvas/`, `session/`, `ui/`, `app/`).
+- Add icons to `ui/icons.tsx`. They're inline SVG paths on a 24×24 grid with a 1.8 stroke.
+- Images are downscaled to at most 1600 px and stored as data URLs inside the element, so they sync with everything else.
+- Write comments only where the reason isn't obvious from the code: a library quirk, a protocol rule, or a UX decision.
+- Use the AI provider SDKs (Phase 4) from the browser. Keep API keys in `localStorage` only, and never put them in Yjs, presence or any peer message.
+
+## Testing in a browser
+
+- Use `npm run dev`. To test a session, start one in a normal window, then open the invite link in a private window (or another browser).
+- Check both languages (menu → العربية) and a narrow phone-sized window when changing the UI.
