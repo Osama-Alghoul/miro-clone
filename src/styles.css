@@ -1335,3 +1335,42 @@ kbd {
   font: inherit;
   text-align: start;
 }
+
+/* ---------- timer ---------- */
+
+.timer-btn.on {
+  width: auto;
+  padding-inline: 8px;
+  gap: 6px;
+  background: #eef2ff;
+  color: var(--accent);
+}
+
+.timer-btn.paused {
+  color: var(--muted);
+}
+
+.timer-btn.done {
+  background: #fee2e2;
+  color: #e11d48;
+  animation: ai-pulse 1s ease-in-out 3;
+}
+
+.timer-text {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 14px;
+  direction: ltr;
+}
+
+.timer-big {
+  font-size: 56px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+
+.timer-actions {
+  justify-content: center;
+}

@@ -116,6 +116,12 @@ const paths: Record<string, ReactNode> = {
       <circle cx="12" cy="16" r="3" />
     </>
   ),
+  timer: (
+    <>
+      <circle cx="12" cy="13" r="8" />
+      <path d="M12 9v4l2.5 2.5M9.5 2.5h5" />
+    </>
+  ),
   play: <path d="M7 4.5v15l12-7.5z" />,
   chevronLeft: <path d="M15 5l-7 7 7 7" />,
   chevronRight: <path d="M9 5l7 7-7 7" />,

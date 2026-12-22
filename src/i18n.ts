@@ -223,6 +223,17 @@ const en = {
   voteHowTo: "Click a badge to vote. Right-click or Shift+click to take a vote back.",
   noVotesLeft: "You have no votes left. Take one back to move it.",
   voteResults: "Results",
+  timer: "Timer",
+  timerIntro: "A countdown everyone in the session sees. It rings for everyone when time is up.",
+  min: "min",
+  customMinutes: "Minutes",
+  startTimer: "Start",
+  pause: "Pause",
+  resume: "Resume",
+  stopTimer: "Stop",
+  clearTimer: "Clear the finished timer",
+  timeUp: "Time's up!",
+  timerViewOnly: "You are view-only, so you can see the timer but not change it.",
 };
 
 const ar: typeof en = {
@@ -442,6 +453,17 @@ const ar: typeof en = {
   voteHowTo: "انقر على الشارة للتصويت. انقر بالزر الأيمن أو Shift+نقر لسحب صوت.",
   noVotesLeft: "لم يتبقَّ لديك أصوات. اسحب صوتًا لتنقله.",
   voteResults: "النتائج",
+  timer: "المؤقّت",
+  timerIntro: "عدّ تنازلي يراه كل من في الجلسة، ويرنّ للجميع عند انتهاء الوقت.",
+  min: "دقيقة",
+  customMinutes: "الدقائق",
+  startTimer: "ابدأ",
+  pause: "إيقاف مؤقت",
+  resume: "استئناف",
+  stopTimer: "إيقاف",
+  clearTimer: "مسح المؤقّت المنتهي",
+  timeUp: "انتهى الوقت!",
+  timerViewOnly: "أنت في وضع المشاهدة، لذا يمكنك رؤية المؤقّت دون تغييره.",
 };
 
 export type TKey = keyof typeof en;

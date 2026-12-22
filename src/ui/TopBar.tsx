@@ -11,6 +11,7 @@ import { GitHubDialog, HistoryDialog, SyncButton } from '../github/GitHubUI';
 import { AIButton } from '../ai/AIUI';
 import { PresentButton } from '../present/PresentUI';
 import { VoteButton } from '../vote/VoteUI';
+import { TimerButton } from '../timer/TimerUI';
 
 export function TopBar() {
   const t = useT();
@@ -112,6 +113,7 @@ export function TopBar() {
       <div className="topbar-end">
       <SessionButton />
       <div className="panel row">
+        <TimerButton />
         <VoteButton />
         <PresentButton />
         <button className="tool" disabled={!canUndo} title={t('undo')} aria-label={t('undo')} onClick={() => board.undoStep()}>
