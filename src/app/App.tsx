@@ -20,6 +20,8 @@ import { useShortcuts } from './useShortcuts';
 import { fitViewport, unionBox, bounds } from '../canvas/geom';
 import { getMyName, joinSession, leaveSession, useSession } from '../session/session';
 import { JoinPrompt, MediaBar, SessionBanners } from '../session/SessionUI';
+import { PresentControls, PresenterBanner } from '../present/PresentUI';
+import { stopPresenting, usePresent } from '../present/present';
 
 export function App() {
   const [route, setRoute] = useState(() => parseRoute(location.hash));
@@ -44,6 +46,7 @@ function BoardView({ id, session }: { id: string; session?: { roomId: string; ke
   const setBoard = useUI((s) => s.setBoard);
   const sessionStatus = useSession((s) => s.status);
   const [askName, setAskName] = useState(false);
+  const presenting = usePresent((s) => s.active);
 
   // join the session in the link (asking a new guest for a name first)
   useEffect(() => {
@@ -53,8 +56,14 @@ function BoardView({ id, session }: { id: string; session?: { roomId: string; ke
     else joinSession(board, session.roomId, session.key);
   }, [board, id, session?.roomId, session?.key]);
 
-  // leaving the board ends our part in the session
-  useEffect(() => () => leaveSession(), [id]);
+  // leaving the board ends our part in the session (and any presentation)
+  useEffect(
+    () => () => {
+      stopPresenting();
+      leaveSession();
+    },
+    [id],
+  );
 
   useEffect(() => {
     const b = new BoardModel(id);
@@ -119,7 +128,7 @@ function BoardView({ id, session }: { id: string; session?: { roomId: string; ke
 
   if (!board || board.id !== id) return <div className="loading" />;
   return (
-    <div className="app">
+    <div className={`app${presenting ? ' presenting' : ''}`}>
       <Board />
       <TopBar />
       <Toolbar />
@@ -128,6 +137,8 @@ function BoardView({ id, session }: { id: string; session?: { roomId: string; ke
       <EmptyHint />
       <SessionBanners />
       <MediaBar />
+      <PresentControls />
+      <PresenterBanner />
       {askName && session && sessionStatus === 'idle' && (
         <JoinPrompt
           onJoin={() => {

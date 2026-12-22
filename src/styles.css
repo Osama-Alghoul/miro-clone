@@ -1175,3 +1175,62 @@ kbd {
   border-radius: 6px;
   margin-bottom: 4px;
 }
+
+/* ---------- presentation ---------- */
+
+.app.presenting .topbar,
+.app.presenting .toolbar,
+.app.presenting .tool-options,
+.app.presenting .style-panel,
+.app.presenting .zoom,
+.app.presenting .empty-hint {
+  display: none;
+}
+
+.present-bar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  opacity: 0.35;
+  transition: opacity 0.2s;
+}
+
+.present-bar:hover,
+.present-bar:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .present-bar {
+    opacity: 1;
+  }
+}
+
+.present-count {
+  padding: 0 10px;
+  font-size: 14px;
+  white-space: nowrap;
+  max-width: 50vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.presenter-banner {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 6px;
+  padding-inline: 12px 6px;
+  border-inline-start: 4px solid var(--c);
+  font-size: 14px;
+  white-space: nowrap;
+}

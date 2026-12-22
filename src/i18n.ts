@@ -202,6 +202,14 @@ const en = {
   templatesInsertHelp: "Pick a template to add it to the middle of your view. Everything in it can be edited.",
   templatesNewHelp: "Pick a template to start a new board with it.",
   newFromTemplate: "New from template",
+  present: "Present (frames as slides)",
+  presentNoFrames: "Add frames to present: each frame becomes a slide.",
+  prevSlide: "Previous slide",
+  nextSlide: "Next slide",
+  stopPresenting: "Stop presenting (Esc)",
+  untitledFrame: "Frame",
+  isPresenting: "is presenting",
+  followPresenter: "Follow",
 };
 
 const ar: typeof en = {
@@ -400,6 +408,14 @@ const ar: typeof en = {
   templatesInsertHelp: "اختر قالبًا لإضافته في منتصف العرض. كل ما فيه قابل للتعديل.",
   templatesNewHelp: "اختر قالبًا لبدء لوحة جديدة به.",
   newFromTemplate: "لوحة جديدة من قالب",
+  present: "عرض تقديمي (الإطارات كشرائح)",
+  presentNoFrames: "أضف إطارات للعرض: كل إطار يصبح شريحة.",
+  prevSlide: "الشريحة السابقة",
+  nextSlide: "الشريحة التالية",
+  stopPresenting: "إنهاء العرض (Esc)",
+  untitledFrame: "إطار",
+  isPresenting: "يقدّم عرضًا",
+  followPresenter: "متابعة",
 };
 
 export type TKey = keyof typeof en;

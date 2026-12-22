@@ -11,6 +11,7 @@ import { toast } from '../ui/Toast';
 import { prepare, setRemoteRunner, type TaskArgs } from '../ai/tasks';
 import { generateJSON } from '../ai/providers';
 import { hasOwnAI, useAISettings } from '../ai/settings';
+import { onPresentChange, usePresent } from '../present/present';
 
 /*
  * Live sessions, with no server:
@@ -41,6 +42,8 @@ export interface Presence {
   vp: [number, number, number];
   mic: boolean;
   cam: boolean;
+  /** showing frames as slides; others can follow */
+  presenting?: boolean;
 }
 
 export interface Peer extends Presence {
@@ -179,6 +182,7 @@ class Session {
       vp: this.myViewport(),
       mic: false,
       cam: false,
+      presenting: usePresent.getState().active,
     });
     this.settings = this.room.makeState('settings', { guestsCanEdit: true, hostAI: false });
     this.yup = this.room.makeAction<Uint8Array>('yup', { roles: EDIT_ROLES });
@@ -288,6 +292,8 @@ class Session {
     );
 
     // --- local state into presence ---
+    onPresentChange((presenting) => this.updatePresence({ presenting }));
+    this.unsubs.push(() => onPresentChange(null));
     let lastSel = ui.selection;
     let lastVp = ui.viewport;
     this.unsubs.push(
